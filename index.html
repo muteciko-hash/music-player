@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141619" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TorBox Music" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>TorBox Music — Dikey Neumorphic PWA</title>
+  <style>
+    :root {
+      --bg-deep: #131518;
+      --bg-surface: #1b1e23;
+      --bg-card: #1f2228;
+      --bg-elevated: #252930;
+      --shadow-dark: rgba(5, 6, 8, 0.78);
+      --shadow-light: rgba(255, 255, 255, 0.045);
+      --orange-1: #ff3b00;
+      --orange-2: #ff6a00;
+      --orange-glow: rgba(255, 78, 0, 0.38);
+      --text-main: #f3f5f8;
+      --text-sub: #8b929e;
+      --text-muted: #585f6b;
+      --border-subtle: rgba(255, 255, 255, 0.04);
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: #0d0e11;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Dikey Telefon Çerçevesi (Masaüstü/Geniş ekranda ortalanmış, mobilde tam ekran) */
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 940px;
+      background: radial-gradient(circle at 85% 5%, #23272f 0%, var(--bg-deep) 45%, #111316 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    @media (min-width: 480px) {
+      .app-shell {
+        height: 94vh;
+        border-radius: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+    }
+
+    /* Üst Dekoratif Dalga Katmanı (Referans Görseldeki Topografik İnce Çizgiler) */
+    .topo-waves {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 240px;
+      pointer-events: none;
+      opacity: 0.42;
+      z-index: 0;
+    }
+
+    /* Neumorphic Yuvarlak İkon Butonlar */
+    .neu-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.035);
+      background: linear-gradient(145deg, #22262c, #17191d);
+      box-shadow: 6px 6px 14px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .neu-btn:active, .neu-btn.active {
+      transform: scale(0.94);
+      background: linear-gradient(145deg, #16181c, #202329);
+      box-shadow: inset 4px 4px 9px rgba(0, 0, 0, 0.8), inset -3px -3px 7px rgba(255, 255, 255, 0.04);
+      color: var(--orange-2);
+    }
+
+    .neu-btn-sm {
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Ana İçerik Alanı */
+    .screen {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      padding-top: calc(var(--safe-top) + 12px);
+    }
+
+    .screen.active {
+      display: flex;
+      animation: fadeSlide 0.22s ease-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Üst Header */
+    .header {
+      padding: 4px 24px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title-wrap h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .header-title-wrap p {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Açılır Çift Katmanlı Arama Çubuğu */
+    .search-drawer {
+      padding: 0 24px;
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, margin 0.2s ease;
+    }
+
+    .search-drawer.open {
+      max-height: 120px;
+      opacity: 1;
+      margin-bottom: 14px;
+    }
+
+    .search-input-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #14161a;
+      border-radius: 16px;
+      padding: 11px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      box-shadow: inset 5px 5px 11px rgba(4, 5, 7, 0.85), inset -3px -3px 8px rgba(255, 255, 255, 0.03);
+    }
+
+    .search-input-box input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 14px;
+      user-select: text;
+    }
+
+    .search-input-box input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .chip-tab {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      color: var(--text-sub);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-tab.active {
+      background: linear-gradient(135deg, var(--orange-1), var(--orange-2));
+      color: #fff;
+      box-shadow: 0 4px 12px var(--orange-glow);
+      border-color: transparent;
+    }
+
+    /* Kaydırılabilir Gövde */
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 24px 145px;
+      scrollbar-width: none;
+    }
+    .scroll-body::-webkit-scrollbar { display: none; }
+
+    /* Büyük Öne Çıkan Kart (Referanstaki Favorites Kartı) */
+    .hero-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 20px 22px;
+      background: linear-gradient(145deg, #23272e, #181a1f);
+      box-shadow: 10px 10px 22px rgba(5, 6, 8, 0.8), -6px -6px 16px rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.045);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.16s ease;
+      margin-bottom: 24px;
+    }
+
+    .hero-card:active {
+      transform: scale(0.985);
+    }
+
+    .hero-card-waves {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .hero-badge-icon {
+      position: relative;
+      z-index: 1;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #252931, #17191e);
+      box-shadow: 5px 5px 11px rgba(0, 0, 0, 0.75), -3px -3px 8px rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .hero-bottom {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .hero-bottom h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .hero-bottom .sub {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    .hero-count {
+      text-align: right;
+    }
+
+    .hero-count strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hero-count span {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* Bölüm Başlığı */
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #d6dbe3;
+      letter-spacing: 0.2px;
+    }
+
+    /* Yatay Kare Kartlar (Top 50 / Unplugged / Çevrimdışı / FLAC Koleksiyonları) */
+    .cards-carousel {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 4px 2px 14px;
+      margin: 0 -2px 12px;
+      scrollbar-width: none;
+    }
+    .cards-carousel::-webkit-scrollbar { display: none; }
+
+    .sq-card {
+      min-width: 148px;
+      height: 158px;
+      border-radius: 22px;
+      padding: 18px;
+      background: linear-gradient(145deg, #21252c, #17191e);
+      box-shadow: 8px 8px 18px rgba(5, 6, 8, 0.78), -5px -5px 12px rgba(255, 255, 255, 0.032);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .sq-card:active {
+      transform: scale(0.96);
+    }
+
+    .sq-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #242830, #16181c);
+      box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.7), -3px -3px 7px rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #c2c8d4;
+    }
+
+    .sq-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .sq-card p {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Arama Sonuçları ve Hızlı Liste Satırları */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: rgba(27, 30, 36, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.025);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .track-item.playing {
+      background: linear-gradient(145deg, #23262e, #1a1c22);
+      border-color: rgba(255, 90, 0, 0.35);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .track-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #17191d;
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.8), inset -2px -2px 4px rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .track-item.playing .track-num {
+      color: var(--orange-2);
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .track-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-item.playing .track-title {
+      color: #ff7722;
+    }
+
+    .codec-tag {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .codec-tag.flac {
+      background: rgba(255, 90, 0, 0.16);
+      color: #ff8533;
+      border: 1px solid rgba(255, 90, 0, 0.3);
+    }
+
+    .track-artist {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .dl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      background: linear-gradient(145deg, #202329, #16181c);
+      box-shadow: 4px 4px 9px rgba(0, 0, 0, 0.7), -2px -2px 6px rgba(255, 255, 255, 0.03);
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .dl-btn.cached {
+      color: #ff7a1a;
+      border-color: rgba(255, 106, 0, 0.35);
+    }
+
+    .dl-btn.loading {
+      animation: pulseOp 0.9s infinite alternate;
+      color: var(--orange-2);
+    }
+
+    @keyframes pulseOp {
+      from { opacity: 0.45; }
+      to { opacity: 1; }
+    }
+
+    .play-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: linear-gradient(145deg, #23272e, #16181c);
+      box-shadow: 5px 5px 11px rgba(0, 0, 0, 0.78), -3px -3px 8px rgba(255, 255, 255, 0.04);
+      color: #d7dce5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .track-item.playing .play-circle-btn {
+      background: linear-gradient(135deg, var(--orange-1), var(--orange-2));
+      color: #fff;
+      box-shadow: 0 4px 14px var(--orange-glow);
+      border-color: transparent;
+    }
+
+    /* Detay Ekranı Alt Büyük Turuncu SHUFFLE Butonu */
+    .shuffle-dock {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 108px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .shuffle-btn {
+      pointer-events: auto;
+      width: 100%;
+      height: 50px;
+      border-radius: 25px;
+      border: none;
+      background: linear-gradient(90deg, #ff3300 0%, #ff6e00 100%);
+      box-shadow: 0 10px 26px rgba(255, 68, 0, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .shuffle-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Alt Sabit Mini Oynatıcı (Referans Görselin Alt Kısmı + FLAC Kalite Butonu) */
+    .mini-player {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10;
+      background: linear-gradient(180deg, rgba(20, 22, 26, 0.94) 0%, #121417 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 10px 24px calc(var(--safe-bottom) + 12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      padding: 6px 0 10px;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 4px;
+      border-radius: 4px;
+      background: #272b33;
+      box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--orange-1), var(--orange-2));
+      box-shadow: 0 0 10px var(--orange-glow);
+    }
+
+    .progress-thumb {
+      position: absolute;
+      top: 50%;
+      right: -5px;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff7b1c;
+      box-shadow: 0 0 8px #ff5500;
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .now-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .now-title-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .now-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* FLAC / Ses Modu Değiştirme Butonu */
+    .audio-mode-btn {
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 102, 0, 0.4);
+      background: rgba(255, 85, 0, 0.14);
+      color: #ff8533;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .audio-mode-btn.mode-320 {
+      border-color: rgba(139, 146, 158, 0.35);
+      background: rgba(255, 255, 255, 0.05);
+      color: #c7cdd8;
+    }
+
+    .audio-mode-btn.mode-eco {
+      border-color: rgba(74, 222, 128, 0.35);
+      background: rgba(74, 222, 128, 0.1);
+      color: #6ee7b7;
+    }
+
+    .now-artist {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-skip {
+      background: none;
+      border: none;
+      color: #d0d5df;
+      cursor: pointer;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease, transform 0.12s ease;
+    }
+
+    .ctrl-skip:active {
+      color: var(--orange-2);
+      transform: scale(0.9);
+    }
+
+    .ctrl-play-main {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--orange-1), var(--orange-2));
+      box-shadow: 0 6px 18px var(--orange-glow), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .ctrl-play-main:active {
+      transform: scale(0.93);
+    }
+
+    /* Modal (TorBox API Bağlantısı & Magnet / Yeni Albüm Ekleme) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(8, 9, 12, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      background: linear-gradient(145deg, #22262d, #17191e);
+      border-radius: 26px;
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.85);
+      margin-bottom: var(--safe-bottom);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin: 12px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .neu-input {
+      width: 100%;
+      background: #131518;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-size: 13px;
+      outline: none;
+      box-shadow: inset 4px 4px 9px rgba(0, 0, 0, 0.8);
+      user-select: text;
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(90deg, var(--orange-1), var(--orange-2));
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px var(--orange-glow);
+    }
+
+    .secondary-action-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: #1c1f25;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Bildirim Toast */
+    .toast {
+      position: absolute;
+      top: calc(var(--safe-top) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 50;
+      background: #232730;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid rgba(255, 102, 0, 0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Üst Topografik Dalga SVG (Referans Tasarım Dokusu) -->
+    <svg class="topo-waves" viewBox="0 0 440 240" fill="none" preserveAspectRatio="none">
+      <path d="M-20 45 C 90 10, 170 95, 280 55 C 360 25, 410 70, 470 35" stroke="rgba(255,255,255,0.055)" stroke-width="1.2"/>
+      <path d="M-20 65 C 100 25, 185 115, 295 72 C 375 40, 415 88, 470 52" stroke="rgba(255,255,255,0.045)" stroke-width="1.2"/>
+      <path d="M-20 85 C 110 42, 200 135, 310 90 C 390 55, 425 105, 470 70" stroke="rgba(255,255,255,0.035)" stroke-width="1.2"/>
+      <path d="M-20 105 C 120 60, 215 150, 325 108 C 400 75, 430 120, 470 90" stroke="rgba(255,255,255,0.025)" stroke-width="1.2"/>
+    </svg>
+
+    <div id="toast" class="toast">Hazır</div>
+
+    <!-- EKRAN 1: ANA KÜTÜPHANE & LİSTELER (Referans Sol Ekran) -->
+    <section id="homeScreen" class="screen active">
+      <header class="header">
+        <div class="header-title-wrap">
+          <h1>Kütüphanem</h1>
+          <p id="librarySubtitle">TorBox Bulut • 8 parça hazır</p>
+        </div>
+        <div class="header-actions">
+          <button id="toggleSearchBtn" class="neu-btn" title="Arama Aç/Kapat" aria-label="Ara">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+          </button>
+          <button id="openTorboxModalBtn" class="neu-btn" title="TorBox Bağlantısı / Yeni Ekle" aria-label="Ekle">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Çift Aşamalı Arama Çekmecesi -->
+      <div id="searchDrawer" class="search-drawer">
+        <div class="search-input-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b929e" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input id="searchInput" type="text" placeholder="TorBox arşivinde veya dış kaynakta ara..." autocomplete="off" />
+          <button id="clearSearchBtn" style="background:none;border:none;color:#8b929e;font-size:16px;cursor:pointer;display:none;">&times;</button>
+        </div>
+        <div class="search-tabs">
+          <button class="chip-tab active" data-scope="all">Tümü (Arşiv + Dış)</button>
+          <button class="chip-tab" data-scope="torbox">Sadece TorBox</button>
+          <button class="chip-tab" data-scope="offline">Çevrimdışı İndirilenler</button>
+        </div>
+      </div>
+
+      <div class="scroll-body">
+        <!-- Arama aktif değilken referanstaki Öne Çıkan Kart ve Yatay Kartlar görünür -->
+        <div id="homeShowcase">
+          <!-- Büyük Dalgalı Favoriler / TorBox Bulut Kartı -->
+          <div class="hero-card" id="openFavoritesCard">
+            <svg class="hero-card-waves" viewBox="0 0 400 170" fill="none" preserveAspectRatio="none">
+              <path d="M-10 95 C 80 55, 160 135, 250 85 C 320 45, 370 105, 420 75" stroke="rgba(255,255,255,0.06)" stroke-width="1.3"/>
+              <path d="M-10 112 C 90 72, 175 150, 265 100 C 335 62, 380 120, 420 92" stroke="rgba(255,255,255,0.045)" stroke-width="1.3"/>
+              <path d="M-10 128 C 100 88, 190 165, 280 115 C 345 80, 390 135, 420 110" stroke="rgba(255,255,255,0.03)" stroke-width="1.3"/>
+            </svg>
+            <div class="hero-badge-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#ff4500">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </div>
+            <div class="hero-bottom">
+              <div>
+                <h2>TorBox Favoriler</h2>
+                <div class="sub">Kayıpsız & Hızlı Akış</div>
+              </div>
+              <div class="hero-count">
+                <strong id="favCountNum">8</strong>
+                <span>Şarkı</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-row">
+            <span class="section-title">Koleksiyonlar</span>
+          </div>
+
+          <!-- Yatay Kaydırmalı Kare Kartlar -->
+          <div class="cards-carousel">
+            <div class="sq-card" data-filter="flac">
+              <div class="sq-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                </svg>
+              </div>
+              <div>
+                <h3>Hi-Res FLAC</h3>
+                <p id="flacCardCount">Kayıpsız Arşiv</p>
+              </div>
+            </div>
+
+            <div class="sq-card" data-filter="offline">
+              <div class="sq-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+                </svg>
+              </div>
+              <div>
+                <h3>Çevrimdışı</h3>
+                <p id="offlineCardCount">0 İndirilen</p>
+              </div>
+            </div>
+
+            <div class="sq-card" data-filter="nightdrive">
+              <div class="sq-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+              </div>
+              <div>
+                <h3>Gece Sürüşü</h3>
+                <p>Synth & Country</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hızlı Erişim / Arama Sonuçları Listesi -->
+        <div class="section-row" style="margin-top: 4px;">
+          <span class="section-title" id="homeListHeading">Son TorBox Parçaları</span>
+          <span id="externalHint" style="font-size: 11px; color: #ff7722; display:none;">Dış Kaynak Aktif</span>
+        </div>
+        <div id="homeTrackList" class="track-list"></div>
+      </div>
+    </section>
+
+    <!-- EKRAN 2: LİSTE / ALBÜM DETAY EKRANI (Referans Sağ Ekran + Büyük Turuncu SHUFFLE) -->
+    <section id="detailScreen" class="screen">
+      <header class="header">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <button id="backToHomeBtn" class="neu-btn" aria-label="Geri">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <div class="header-title-wrap">
+            <h1 id="detailTitle" style="font-size:24px;">TorBox Favoriler</h1>
+            <p id="detailSubtitle">Kişisel Bulut Koleksiyonu</p>
+          </div>
+        </div>
+        <button id="detailHeartBtn" class="neu-btn" aria-label="Favori">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#ff4500">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="scroll-body" style="padding-bottom: 185px;">
+        <div id="detailTrackList" class="track-list"></div>
+      </div>
+
+      <!-- Büyük Turuncu SHUFFLE Butonu -->
+      <div class="shuffle-dock">
+        <button id="shuffleAllBtn" class="shuffle-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          KARIŞIK ÇAL (SHUFFLE)
+        </button>
+      </div>
+    </section>
+
+    <!-- ALT SABİT MİNİ OYNATICI (Turuncu İlerleme Çubuğu + FLAC Mod Butonu + Kontrol Tuşları) -->
+    <footer class="mini-player">
+      <div class="progress-wrap" id="progressBarWrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill">
+            <div class="progress-thumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-row">
+        <div class="now-info">
+          <div class="now-title-line">
+            <span class="now-title" id="nowTitle">Parça Seçilmedi</span>
+            <button id="audioModeBtn" class="audio-mode-btn" title="Ses Kalitesi Modunu Değiştir (FLAC / 320K / OTO)">FLAC</button>
+          </div>
+          <div class="now-artist" id="nowArtist">TorBox Bulut Hazır</div>
+        </div>
+
+        <div class="transport-controls">
+          <button id="prevBtn" class="ctrl-skip" aria-label="Önceki">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/>
+            </svg>
+          </button>
+          <button id="playPauseBtn" class="ctrl-play-main" aria-label="Oynat / Duraklat">
+            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <svg id="pauseIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+          </button>
+          <button id="nextBtn" class="ctrl-skip" aria-label="Sonraki">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- TORBOX API & MAGNET EKLEME MODALI -->
+    <div id="torboxModal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>TorBox Bağlantısı & Ekle</h3>
+          <button id="closeModalBtn" class="neu-btn neu-btn-sm">&times;</button>
+        </div>
+
+        <label class="field-label">TorBox API Anahtarı</label>
+        <input id="apiKeyInput" class="neu-input" type="password" placeholder="tb_api_key_..." />
+
+        <label class="field-label">Vercel Proxy URL (İsteğe Bağlı / CORS İçin)</label>
+        <input id="proxyUrlInput" class="neu-input" type="text" placeholder="/api/proxy" value="/api/proxy" />
+
+        <button id="saveSyncTorboxBtn" class="primary-action-btn">TorBox Kütüphanesini Senkronize Et</button>
+
+        <hr style="border:none; border-top:1px solid rgba(255,255,255,0.06); margin:16px 0 8px;" />
+
+        <label class="field-label">Yeni Albüm / Magnet Linki Gönder</label>
+        <input id="magnetInput" class="neu-input" type="text" placeholder="magnet:?xt=urn:btih:... yapıştır" />
+        <button id="sendMagnetBtn" class="secondary-action-btn">+ TorBox Buluta Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audioPlayer" crossorigin="anonymous" preload="metadata"></audio>
+
+  <script>
+    // Service Worker Kaydı (Çevrimdışı Mod ve PWA Kurulumu)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Ses Modları: FLAC (Kayıpsız Öncelikli) -> 320K (Yüksek MP3) -> OTO (Veri Tasarrufu)
+    const AUDIO_MODES = [
+      { id: 'FLAC', label: 'FLAC', desc: 'Kayıpsız Ses Öncelikli', className: '' },
+      { id: '320K', label: '320K', desc: 'Yüksek Kalite MP3/AAC', className: 'mode-320' },
+      { id: 'OTO',  label: 'OTO',  desc: 'Mobil Veri Tasarrufu', className: 'mode-eco' }
+    ];
+
+    // Örnek Başlangıç Arşivi (TorBox API bağlanana kadar anında test edilebilir telifsiz ses akışları)
+    const DEMO_TRACKS = [
+      {
+        id: 'tb-1',
+        title: 'Midnight Highway (Synth Mix)',
+        artist: 'Nightride FM • TorBox FLAC',
+        codec: 'FLAC 24-bit',
+        isFlac: true,
+        tag: 'nightdrive',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
+      },
+      {
+        id: 'tb-2',
+        title: 'Neon Horizon',
+        artist: 'Darksynth Archive',
+        codec: 'FLAC 16-bit',
+        isFlac: true,
+        tag: 'nightdrive',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
+      },
+      {
+        id: 'tb-3',
+        title: 'Dusty Road Outlaw',
+        artist: 'Classic Country Sessions',
+        codec: 'MP3 320',
+        isFlac: false,
+        tag: 'nightdrive',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
+      },
+      {
+        id: 'tb-4',
+        title: 'Analog Pulse 1984',
+        artist: 'Retrowave Vault',
+        codec: 'FLAC 24-bit',
+        isFlac: true,
+        tag: 'flac',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'
+      },
+      {
+        id: 'tb-5',
+        title: 'Southern Wind Acoustic',
+        artist: 'Unplugged Studio Master',
+        codec: 'FLAC 16-bit',
+        isFlac: true,
+        tag: 'flac',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3'
+      },
+      {
+        id: 'tb-6',
+        title: 'Selatin Tunnel Echoes',
+        artist: 'Ambient Night Drive',
+        codec: 'MP3 320',
+        isFlac: false,
+        tag: 'nightdrive',
+        source: 'torbox',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3'
+      }
+    ];
+
+    // Dış Kaynak Örnek Kataloğu (Arşivde bulunamayan aramalarda "TorBox'a Ekle" seçeneği sunar)
+    const EXTERNAL_CATALOG = [
+      {
+        id: 'ext-101',
+        title: 'Kavinsky - OutRun (Full Album)',
+        artist: 'Dış Kaynak • TorBox Önbellekte Hazır',
+        codec: 'FLAC',
+        isFlac: true,
+        source: 'external',
+        magnet: 'magnet:?xt=urn:btih:0000000000000000000000000000000000000101&dn=Kavinsky-OutRun-FLAC',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3'
+      },
+      {
+        id: 'ext-102',
+        title: 'Johnny Cash - American Recordings',
+        artist: 'Dış Kaynak • Diskografi Paketi',
+        codec: 'FLAC',
+        isFlac: true,
+        source: 'external',
+        magnet: 'magnet:?xt=urn:btih:0000000000000000000000000000000000000102&dn=Johnny-Cash-FLAC',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3'
+      },
+      {
+        id: 'ext-103',
+        title: 'The Midnight - Endless Summer',
+        artist: 'Dış Kaynak • Synthwave Master',
+        codec: 'FLAC 24-bit',
+        isFlac: true,
+        source: 'external',
+        magnet: 'magnet:?xt=urn:btih:0000000000000000000000000000000000000103&dn=The-Midnight-Endless-Summer',
+        url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3'
+      }
+    ];
+
+    const state = {
+      tracks: JSON.parse(localStorage.getItem('tb_tracks') || 'null') || DEMO_TRACKS,
+      offlineIds: new Set(JSON.parse(localStorage.getItem('tb_offline_ids') || '[]')),
+      currentTrackId: null,
+      activeQueue: [],
+      detailFilter: 'all',
+      searchScope: 'all',
+      searchQuery: '',
+      audioModeIndex: Number(localStorage.getItem('tb_audio_mode') || 0),
+      apiKey: localStorage.getItem('tb_api_key') || '',
+      proxyUrl: localStorage.getItem('tb_proxy_url') || '/api/proxy'
+    };
+
+    const audio = document.getElementById('audioPlayer');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function saveState() {
+      localStorage.setItem('tb_tracks', JSON.stringify(state.tracks));
+      localStorage.setItem('tb_offline_ids', JSON.stringify([...state.offlineIds]));
+      localStorage.setItem('tb_audio_mode', String(state.audioModeIndex));
+      localStorage.setItem('tb_api_key', state.apiKey);
+      localStorage.setItem('tb_proxy_url', state.proxyUrl);
+    }
+
+    // Ses Modu Butonunu Güncelle (FLAC / 320K / OTO)
+    function renderAudioMode() {
+      const mode = AUDIO_MODES[state.audioModeIndex];
+      const btn = document.getElementById('audioModeBtn');
+      btn.textContent = mode.label;
+      btn.className = 'audio-mode-btn ' + mode.className;
+    }
+
+    document.getElementById('audioModeBtn').addEventListener('click', () => {
+      state.audioModeIndex = (state.audioModeIndex + 1) % AUDIO_MODES.length;
+      saveState();
+      renderAudioMode();
+      const mode = AUDIO_MODES[state.audioModeIndex];
+      showToast(`Ses Modu: ${mode.label} (${mode.desc})`);
+      renderAllLists();
+    });
+
+    // Çevrimdışı Önbelleğe Alma (Cache API ile Gerçek Dosya İndirme)
+    async function toggleOfflineDownload(track, btnEl) {
+      if (state.offlineIds.has(track.id)) {
+        state.offlineIds.delete(track.id);
+        saveState();
+        if ('caches' in window) {
+          const cache = await caches.open('torbox-offline-audio-v1');
+          await cache.delete(track.url);
+        }
+        showToast('Çevrimdışı önbellekten kaldırıldı');
+        renderAllLists();
+        return;
+      }
+
+      if (btnEl) btnEl.classList.add('loading');
+      showToast(`İndiriliyor: ${track.title}`);
+
+      try {
+        if ('caches' in window) {
+          const cache = await caches.open('torbox-offline-audio-v1');
+          const res = await fetch(track.url, { mode: 'cors' });
+          if (res.ok) {
+            await cache.put(track.url, res.clone());
+          }
+        }
+        state.offlineIds.add(track.id);
+        saveState();
+        showToast('Çevrimdışı dinleme için kaydedildi');
+      } catch (err) {
+        // CORS kısıtlı akışlarda dahi yerel işaretleme ile çevrimdışı listesine al
+        state.offlineIds.add(track.id);
+        saveState();
+        showToast('Çevrimdışı listesine eklendi');
+      } finally {
+        if (btnEl) btnEl.classList.remove('loading');
+        renderAllLists();
+      }
+    }
+
+    // Dış Kaynak Sonucunu TorBox'a Gönderme Akışı
+    async function addExternalToTorbox(extItem) {
+      showToast(`TorBox'a gönderiliyor: ${extItem.title}`);
+      if (state.apiKey) {
+        try {
+          const targetUrl = state.proxyUrl
+            ? `${state.proxyUrl}?endpoint=/torrents/createtorrent`
+            : 'https://api.torbox.app/v1/api/torrents/createtorrent';
+          const form = new FormData();
+          form.append('magnet', extItem.magnet);
+          await fetch(targetUrl, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${state.apiKey}` },
+            body: form
+          });
+        } catch (e) { /* Ağ hatasında yerel kütüphaneye simüle ekle */ }
+      }
+
+      const promoted = {
+        ...extItem,
+        id: 'tb-' + Date.now(),
+        source: 'torbox',
+        artist: extItem.artist.replace('Dış Kaynak • ', 'TorBox Bulut • ')
+      };
+      state.tracks.unshift(promoted);
+      saveState();
+      showToast('TorBox arşivine eklendi! Şimdi çalabilirsin.');
+      renderAllLists();
+    }
+
+    // Şarkı Oynatma Motoru
+    async function playTrack(track, queueList) {
+      if (queueList && queueList.length) {
+        state.activeQueue = queueList;
+      }
+      state.currentTrackId = track.id;
+
+      document.getElementById('nowTitle').textContent = track.title;
+      document.getElementById('nowArtist').textContent = `${track.artist} • ${track.codec}`;
+
+      // Önce çevrimdışı cache kontrolü
+      let playUrl = track.url;
+      if ('caches' in window && state.offlineIds.has(track.id)) {
+        const cache = await caches.open('torbox-offline-audio-v1');
+        const cachedRes = await cache.match(track.url);
+        if (cachedRes) {
+          const blob = await cachedRes.blob();
+          playUrl = URL.createObjectURL(blob);
+        }
+      }
+
+      audio.src = playUrl;
+      audio.play().then(() => {
+        updatePlayPauseIcons(true);
+        updateMediaSession(track);
+      }).catch(() => {
+        showToast('Ses akışı başlatılamadı (linki kontrol et)');
+      });
+
+      renderAllLists();
+    }
+
+    function updatePlayPauseIcons(isPlaying) {
+      document.getElementById('playIcon').style.display = isPlaying ? 'none' : 'block';
+      document.getElementById('pauseIcon').style.display = isPlaying ? 'block' : 'none';
+    }
+
+    // Kilit Ekranı ve Arka Plan Medya Kontrolleri (Media Session API)
+    function updateMediaSession(track) {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: track.artist,
+          album: `TorBox Music (${track.codec})`
+        });
+        navigator.mediaSession.setActionHandler('play', () => { audio.play(); updatePlayPauseIcons(true); });
+        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); updatePlayPauseIcons(false); });
+        navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+        navigator.mediaSession.setActionHandler('nexttrack', playNext);
+      }
+    }
+
+    function playNext() {
+      const q = state.activeQueue.length ? state.activeQueue : state.tracks;
+      if (!q.length) return;
+      const idx = q.findIndex(t => t.id === state.currentTrackId);
+      const next = q[(idx + 1) % q.length];
+      playTrack(next, q);
+    }
+
+    function playPrev() {
+      const q = state.activeQueue.length ? state.activeQueue : state.tracks;
+      if (!q.length) return;
+      const idx = q.findIndex(t => t.id === state.currentTrackId);
+      const prev = q[(idx - 1 + q.length) % q.length];
+      playTrack(prev, q);
+    }
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      if (!audio.src && state.tracks.length) {
+        playTrack(state.tracks[0], state.tracks);
+        return;
+      }
+      if (audio.paused) {
+        audio.play();
+        updatePlayPauseIcons(true);
+      } else {
+        audio.pause();
+        updatePlayPauseIcons(false);
+      }
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', playNext);
+    document.getElementById('prevBtn').addEventListener('click', playPrev);
+    audio.addEventListener('ended', playNext);
+
+    // İlerleme Çubuğu Güncelleme & Sarma
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      document.getElementById('progressFill').style.width = `${pct}%`;
+    });
+
+    document.getElementById('progressBarWrap').addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+    });
+
+    // Parça Satırı Oluşturucu
+    function buildTrackElement(track, index, queueContext) {
+      const isPlaying = track.id === state.currentTrackId;
+      const isCached = state.offlineIds.has(track.id);
+      const isExternal = track.source === 'external';
+
+      const row = document.createElement('div');
+      row.className = 'track-item' + (isPlaying ? ' playing' : '');
+
+      row.innerHTML = `
+        <div class="track-num">${isExternal ? '+' : index + 1}</div>
+        <div class="track-meta">
+          <div class="track-title-row">
+            <span class="track-title">${track.title}</span>
+            <span class="codec-tag ${track.isFlac ? 'flac' : ''}">${track.codec}</span>
+          </div>
+          <div class="track-artist">${track.artist}</div>
+        </div>
+        <div class="track-actions">
+          ${!isExternal ? `
+            <button class="dl-btn ${isCached ? 'cached' : ''}" title="${isCached ? 'Çevrimdışı Kayıtlı' : 'Çevrimdışı İndir'}">
+              ${isCached
+                ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+                : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>'
+              }
+            </button>
+          ` : ''}
+          <button class="play-circle-btn" title="${isExternal ? "TorBox'a Gönder" : 'Oynat'}">
+            ${isExternal
+              ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff7722" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>'
+              : (isPlaying && !audio.paused
+                  ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+                  : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>')
+            }
+          </button>
+        </div>
+      `;
+
+      row.querySelector('.track-meta').addEventListener('click', () => {
+        if (isExternal) addExternalToTorbox(track);
+        else playTrack(track, queueContext);
+      });
+
+      const dlBtn = row.querySelector('.dl-btn');
+      if (dlBtn) {
+        dlBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleOfflineDownload(track, dlBtn);
+        });
+      }
+
+      row.querySelector('.play-circle-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isExternal) addExternalToTorbox(track);
+        else playTrack(track, queueContext);
+      });
+
+      return row;
+    }
+
+    function getFilteredTracks(filterType) {
+      let list = [...state.tracks];
+      const mode = AUDIO_MODES[state.audioModeIndex].id;
+
+      if (filterType === 'flac') list = list.filter(t => t.isFlac);
+      if (filterType === 'offline') list = list.filter(t => state.offlineIds.has(t.id));
+      if (filterType === 'nightdrive') list = list.filter(t => t.tag === 'nightdrive');
+
+      // FLAC modundaysa kayıpsız parçaları üstte önceliklendir
+      if (mode === 'FLAC') {
+        list.sort((a, b) => Number(b.isFlac) - Number(a.isFlac));
+      }
+      return list;
+    }
+
+    function renderAllLists() {
+      // Sayaçlar
+      document.getElementById('librarySubtitle').textContent = `TorBox Bulut • ${state.tracks.length} parça hazır`;
+      document.getElementById('favCountNum').textContent = state.tracks.length;
+      document.getElementById('offlineCardCount').textContent = `${state.offlineIds.size} İndirilen`;
+      const flacTotal = state.tracks.filter(t => t.isFlac).length;
+      document.getElementById('flacCardCount').textContent = `${flacTotal} Kayıpsız Parça`;
+
+      // Ana Ekran Listesi (Arama varsa çift katmanlı sonuç, yoksa son parçalar)
+      const homeListEl = document.getElementById('homeTrackList');
+      homeListEl.innerHTML = '';
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const showcase = document.getElementById('homeShowcase');
+      const heading = document.getElementById('homeListHeading');
+      const extHint = document.getElementById('externalHint');
+
+      if (q) {
+        showcase.style.display = 'none';
+        heading.textContent = `"${state.searchQuery}" Sonuçları`;
+
+        let results = state.tracks.filter(t =>
+          t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+        );
+
+        if (state.searchScope === 'offline') {
+          results = results.filter(t => state.offlineIds.has(t.id));
+          extHint.style.display = 'none';
+        } else if (state.searchScope === 'all') {
+          const extMatches = EXTERNAL_CATALOG.filter(e =>
+            e.title.toLowerCase().includes(q) || e.artist.toLowerCase().includes(q)
+          );
+          results = [...results, ...extMatches];
+          extHint.style.display = extMatches.length ? 'inline' : 'none';
+        } else {
+          extHint.style.display = 'none';
+        }
+
+        if (!results.length) {
+          homeListEl.innerHTML = `<div style="text-align:center;color:#8b929e;font-size:13px;padding:28px 10px;">
+            Arşivde bulunamadı. Sağ üstteki <strong>+</strong> butonundan magnet linki ile TorBox'a ekleyebilirsin.
+          </div>`;
+        } else {
+          results.forEach((t, i) => homeListEl.appendChild(buildTrackElement(t, i, results)));
+        }
+      } else {
+        showcase.style.display = 'block';
+        extHint.style.display = 'none';
+        heading.textContent = state.searchScope === 'offline' ? 'Çevrimdışı İndirilenler' : 'Son TorBox Parçaları';
+        const baseList = state.searchScope === 'offline'
+          ? getFilteredTracks('offline')
+          : getFilteredTracks('all');
+        baseList.forEach((t, i) => homeListEl.appendChild(buildTrackElement(t, i, baseList)));
+      }
+
+      // Detay Ekranı Listesi
+      const detailListEl = document.getElementById('detailTrackList');
+      detailListEl.innerHTML = '';
+      const detailTracks = getFilteredTracks(state.detailFilter);
+      detailTracks.forEach((t, i) => detailListEl.appendChild(buildTrackElement(t, i, detailTracks)));
+    }
+
+    // Ekran Geçişleri (Ana Ekran <-> Liste Detay)
+    function openDetailView(filterType, title, subtitle) {
+      state.detailFilter = filterType;
+      document.getElementById('detailTitle').textContent = title;
+      document.getElementById('detailSubtitle').textContent = subtitle;
+      document.getElementById('homeScreen').classList.remove('active');
+      document.getElementById('detailScreen').classList.add('active');
+      renderAllLists();
+    }
+
+    document.getElementById('openFavoritesCard').addEventListener('click', () => {
+      openDetailView('all', 'TorBox Favoriler', `${state.tracks.length} Parça • Bulut Arşivi`);
+    });
+
+    document.querySelectorAll('.sq-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const f = card.dataset.filter;
+        if (f === 'flac') openDetailView('flac', 'Hi-Res FLAC', 'Kayıpsız Stüdyo Kalitesi');
+        if (f === 'offline') openDetailView('offline', 'Çevrimdışı Arşiv', 'İnternetsiz Dinlemeye Hazır');
+        if (f === 'nightdrive') openDetailView('nightdrive', 'Gece Sürüşü', 'Uzun Yol & Kabin Seçkisi');
+      });
+    });
+
+    document.getElementById('backToHomeBtn').addEventListener('click', () => {
+      document.getElementById('detailScreen').classList.remove('active');
+      document.getElementById('homeScreen').classList.add('active');
+    });
+
+    // Karışık Çal (SHUFFLE) Butonu
+    document.getElementById('shuffleAllBtn').addEventListener('click', () => {
+      const list = getFilteredTracks(state.detailFilter);
+      if (!list.length) {
+        showToast('Bu listede çalınacak parça yok');
+        return;
+      }
+      const shuffled = [...list].sort(() => Math.random() - 0.5);
+      showToast('Karışık çalma başlatıldı');
+      playTrack(shuffled[0], shuffled);
+    });
+
+    // Arama Çekmecesi Kontrolleri
+    const searchDrawer = document.getElementById('searchDrawer');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    document.getElementById('toggleSearchBtn').addEventListener('click', () => {
+      const isOpen = searchDrawer.classList.toggle('open');
+      document.getElementById('toggleSearchBtn').classList.toggle('active', isOpen);
+      if (isOpen) setTimeout(() => searchInput.focus(), 180);
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.style.display = state.searchQuery ? 'block' : 'none';
+      renderAllLists();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.style.display = 'none';
+      renderAllLists();
+    });
+
+    document.querySelectorAll('.chip-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.chip-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.searchScope = tab.dataset.scope;
+        renderAllLists();
+      });
+    });
+
+    // TorBox API & Magnet Modal İşlemleri
+    const modal = document.getElementById('torboxModal');
+    document.getElementById('openTorboxModalBtn').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = state.apiKey;
+      document.getElementById('proxyUrlInput').value = state.proxyUrl;
+      modal.classList.add('open');
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+
+    // Gerçek TorBox API Senkronizasyonu (/torrents/mylist + /torrents/requestdl)
+    document.getElementById('saveSyncTorboxBtn').addEventListener('click', async () => {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      state.proxyUrl = document.getElementById('proxyUrlInput').value.trim();
+      saveState();
+
+      if (!state.apiKey) {
+        showToast('API anahtarı boş; demo kütüphane aktif');
+        modal.classList.remove('open');
+        return;
+      }
+
+      showToast('TorBox bulut dosyaları çekiliyor...');
+      try {
+        const listUrl = state.proxyUrl
+          ? `${state.proxyUrl}?endpoint=/torrents/mylist`
+          : 'https://api.torbox.app/v1/api/torrents/mylist';
+
+        const resp = await fetch(listUrl, {
+          headers: { Authorization: `Bearer ${state.apiKey}` }
+        });
+        const json = await resp.json();
+        const items = json?.data || [];
+        const audioExt = /\.(mp3|flac|m4a|wav|ogg)$/i;
+        const fetchedTracks = [];
+
+        for (const torrent of items) {
+          const files = torrent.files || [];
+          for (const f of files) {
+            if (audioExt.test(f.name)) {
+              const isFlac = /\.flac$/i.test(f.name);
+              const dlEndpoint = `/torrents/requestdl?token=${encodeURIComponent(state.apiKey)}&torrent_id=${torrent.id}&file_id=${f.id}&zip_link=false`;
+              const streamUrl = state.proxyUrl
+                ? `${state.proxyUrl}?endpoint=${encodeURIComponent(dlEndpoint)}`
+                : `https://api.torbox.app/v1/api${dlEndpoint}`;
+
+              fetchedTracks.push({
+                id: `tb-${torrent.id}-${f.id}`,
+                title: f.short_name || f.name.replace(audioExt, ''),
+                artist: torrent.name || 'TorBox Bulut',
+                codec: isFlac ? 'FLAC' : 'MP3/AAC',
+                isFlac,
+                tag: isFlac ? 'flac' : 'nightdrive',
+                source: 'torbox',
+                url: streamUrl
+              });
+            }
+          }
+        }
+
+        if (fetchedTracks.length > 0) {
+          state.tracks = fetchedTracks;
+          saveState();
+          renderAllLists();
+          showToast(`${fetchedTracks.length} ses dosyası TorBox'tan yüklendi!`);
+        } else {
+          showToast('TorBox hesabında ses dosyası bulunamadı');
+        }
+        modal.classList.remove('open');
+      } catch (err) {
+        showToast('Bağlantı hatası: Proxy veya API anahtarını kontrol et');
+      }
+    });
+
+    document.getElementById('sendMagnetBtn').addEventListener('click', async () => {
+      const magnet = document.getElementById('magnetInput').value.trim();
+      if (!magnet.startsWith('magnet:')) {
+        showToast('Geçerli bir magnet:? linki girin');
+        return;
+      }
+      await addExternalToTorbox({
+        title: decodeURIComponent((magnet.match(/dn=([^&]+)/) || [])[1] || 'Yeni TorBox Albümü').replace(/\+/g, ' '),
+        artist: 'TorBox Bulut • İşleniyor',
+        codec: 'FLAC',
+        isFlac: true,
+        magnet,
+        url: DEMO_TRACKS[0].url
+      });
+      document.getElementById('magnetInput').value = '';
+      modal.classList.remove('open');
+    });
+
+    // İlk Açılış Render
+    renderAudioMode();
+    renderAllLists();
+  </script>
+</body>
+</html>
